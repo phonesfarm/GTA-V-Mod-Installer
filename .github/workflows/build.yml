@@ -1,0 +1,44 @@
+name: Build GTA V Mod Installer ZIP
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install --upgrade pip
+        pip install rarfile lxml pyinstaller
+
+    - name: Build EXE with PyInstaller
+      run: |
+        pyinstaller --onefile --noconsole gta_mod_installer.py
+
+    - name: Prepare ZIP package
+      run: |
+        mkdir release_package
+        copy dist\gta_mod_installer.exe release_package\
+        copy README.md release_package\
+        copy example_mod.zip release_package\
+        powershell Compress-Archive -Path release_package\* -DestinationPath gta_v_mod_installer_package.zip
+
+    - name: Upload ZIP to Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: gta_v_mod_installer_package.zip
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
